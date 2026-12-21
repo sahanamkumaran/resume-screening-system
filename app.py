@@ -1,5 +1,13 @@
+"""Streamlit interface for the resume screener."""
+
+import sys
+from pathlib import Path
+
 import streamlit as st
-from sentence_transformers import SentenceTransformer, util
+
+sys.path.insert(0, str(Path(__file__).parent / "src"))
+
+from resume_screener.embeddings import EmbeddingError, generate_embeddings
 
 st.title("Resume Screening System")
 
@@ -7,13 +15,17 @@ job_description = st.text_area("Enter Job Description")
 resume_text = st.text_area("Paste Resume Content")
 
 if st.button("Match Resume"):
-    model = SentenceTransformer('all-MiniLM-L6-v2')
-
-    jd_embedding = model.encode(job_description, convert_to_tensor=True)
-    resume_embedding = model.encode(resume_text, convert_to_tensor=True)
-
-    similarity = util.cos_sim(jd_embedding, resume_embedding)
-
-    score = float(similarity[0][0]) * 100
-
-    st.success(f"Match Score: {score:.2f}%")
+    if not job_description.strip() or not resume_text.strip():
+        st.warning("Enter both a job description and a resume.")
+    else:
+        try:
+            with st.spinner("Comparing..."):
+                job, resume = generate_embeddings([job_description, resume_text])
+        except EmbeddingError as exc:
+            st.error(str(exc))
+        else:
+            st.success(f"Semantic similarity: {float(job @ resume):.2f}")
+            st.caption(
+                "Higher means the texts are more alike. This is not a hiring "
+                "decision or a probability of being qualified."
+            )
