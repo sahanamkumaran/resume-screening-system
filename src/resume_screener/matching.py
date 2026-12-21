@@ -14,7 +14,11 @@ def calculate_similarity(
 
     Returns:
         1D float32 array of shape (N,), values in [-1, 1].
-        Zero-norm vectors (e.g. empty resumes) score 0.0.
+        Zero-norm resume vectors (e.g. empty resumes) score 0.0.
+
+    Raises:
+        ValueError: if shapes are invalid, dimensions differ, values are
+            not finite, or the job embedding has zero norm.
     """
     job = np.asarray(job_embedding, dtype=np.float32)
     resumes = np.asarray(resume_embeddings, dtype=np.float32)
@@ -30,14 +34,21 @@ def calculate_similarity(
         raise ValueError("At least one resume embedding is required.")
 
     if job.shape[0] != resumes.shape[1]:
-        raise ValueError("Embedding dimensions do not match.")
+        raise ValueError(
+            f"Embedding dimensions do not match: job has {job.shape[0]}, "
+            f"resumes have {resumes.shape[1]}."
+        )
 
     if not np.isfinite(job).all():
         raise ValueError("Job embedding contains invalid values.")
     if not np.isfinite(resumes).all():
         raise ValueError("Resume embeddings contain invalid values.")
 
-    denominators = np.linalg.norm(resumes, axis=1) * np.linalg.norm(job)
+    job_norm = np.linalg.norm(job)
+    if job_norm == 0:
+        raise ValueError("Job embedding has zero norm and cannot be compared.")
+
+    denominators = np.linalg.norm(resumes, axis=1) * job_norm
     dot_products = resumes @ job
 
     scores = np.zeros_like(dot_products, dtype=np.float32)

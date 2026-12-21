@@ -65,3 +65,8 @@ def test_calculate_similarity_rejects_nan_values():
 
     with pytest.raises(ValueError):
         calculate_similarity(job, resumes)
+
+
+def test_zero_job_vector_raises():
+    with pytest.raises(ValueError, match='zero norm'):
+        calculate_similarity(np.zeros(2), np.ones((1, 2)))
