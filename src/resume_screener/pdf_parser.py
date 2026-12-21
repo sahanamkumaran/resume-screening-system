@@ -1,5 +1,5 @@
 from io import BytesIO
-from PyPDF2 import PdfReader
+from pypdf import PdfReader
 
 
 def extract_text_from_pdf(pdf_file) -> str:
