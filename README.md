@@ -1,4 +1,6 @@
-# Resume Screening System
+# Resume Screening System 
+
+![tests](https://github.com/sahanamkumaran/resume-screening-system/actions/workflows/tests.yml/badge.svg)
 
 ## Overview
 An AI-powered Resume Screening System that matches candidate resumes with job descriptions using NLP and BERT embeddings.
