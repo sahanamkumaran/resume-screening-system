@@ -11,6 +11,7 @@ from resume_screener.embeddings import EmbeddingError
 from resume_screener.pdf_parser import extract_text_from_pdf
 from resume_screener.screening import score_resumes
 from resume_screener.skills import find_skills
+from dashboard_ui import render_dashboard
 
 
 def badges(skills, color):
@@ -63,6 +64,16 @@ if "result" not in st.session_state:
 
 table, required, found = st.session_state["result"]
 names = list(table["candidate"])
+cands = [
+    {
+        "name": row["candidate"],
+        "score": float(row["match_percentage"]),
+        "matched": sorted(found[row["candidate"]]),
+        "missing": sorted(required - found[row["candidate"]]),
+    }
+    for _, row in table.iterrows()
+]
+render_dashboard(cands, job_title="Ranked candidates")
 
 first, second, third = st.columns(3)
 first.metric("Resumes screened", len(names))
