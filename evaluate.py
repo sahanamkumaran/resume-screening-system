@@ -1,15 +1,15 @@
-"""Compare embedding ranking with a keyword baseline on made-up data.
+"""Compare embedding ranking with TF-IDF and keyword baselines on made-up data.
 
 Each job lists four poor resumes, then two good ones. The score is the share
-of the top two results that are good matches.
+of the top two results that are good matches (ties are averaged).
 """
 
-from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from resume_screener.embeddings import generate_embeddings
 
-CASES = [
+ORIGINAL_CASES = [
     (
         "Machine learning intern: Python, NLP, model deployment.",
         [
@@ -51,27 +51,85 @@ CASES = [
     ),
 ]
 
+HARD_CASES = [
+    (
+        "Backend developer: Python, REST APIs, SQL databases.",
+        [
+            "Recruiter hiring Python, REST API and SQL database developers.",
+            "Taught an introductory Python course to school students.",
+            "Manual tester clicking through screens and logging bugs.",
+            "Designed app mockups in Figma for developers to build.",
+        ],
+        [
+            "Wrote Flask services that store orders in PostgreSQL.",
+            "Built server endpoints in Django and tuned slow queries.",
+        ],
+    ),
+    (
+        "DevOps engineer: Docker, Kubernetes, CI/CD pipelines.",
+        [
+            "Dock worker loading shipping containers onto trucks.",
+            "Project coordinator who scheduled meetings for a DevOps team.",
+            "Sales representative selling Docker and Kubernetes training.",
+            "Android developer building mobile screens in Kotlin.",
+        ],
+        [
+            "Automated build and release steps with GitHub Actions.",
+            "Packaged services into containers and ran them on a cluster.",
+        ],
+    ),
+    (
+        "Computer vision engineer: image classification, deep learning, PyTorch.",
+        [
+            "Photographer who edits and classifies wedding images.",
+            "Optometrist testing patients' vision and prescribing lenses.",
+            "Analyst forecasting sales with linear regression in Excel.",
+            "Wrote blog articles about deep learning and PyTorch news.",
+        ],
+        [
+            "Trained convolutional networks to detect defects in product photos.",
+            "Fine-tuned a ResNet to recognise plant diseases from leaf pictures.",
+        ],
+    ),
+]
+
 
 def top_two_precision(scores):
-    best = sorted(range(len(scores)), key=lambda i: -scores[i])[:2]
-    return sum(i >= 4 for i in best) / 2
+    cutoff = sorted(scores, reverse=True)[1]
+    above = [i for i, s in enumerate(scores) if s > cutoff]
+    tied = [i for i, s in enumerate(scores) if s == cutoff]
+    hits = sum(i >= 4 for i in above)
+    hits += (2 - len(above)) * sum(i >= 4 for i in tied) / len(tied)
+    return hits / 2
+
+
+def word_scores(vectorizer, texts):
+    matrix = vectorizer.fit_transform(texts)
+    return list(cosine_similarity(matrix[:1], matrix[1:])[0])
+
+
+def evaluate(label, cases):
+    totals = {"Embeddings": 0.0, "TF-IDF": 0.0, "Keywords": 0.0}
+    print(f"\n{label}")
+    for job, poor, good in cases:
+        texts = [job, *poor, *good]
+        vectors = generate_embeddings(texts)
+        scores = {
+            "Embeddings": list(vectors[1:] @ vectors[0]),
+            "TF-IDF": word_scores(TfidfVectorizer(stop_words="english"), texts),
+            "Keywords": word_scores(CountVectorizer(stop_words="english"), texts),
+        }
+        results = {m: top_two_precision(s) for m, s in scores.items()}
+        print(job, {m: round(v, 2) for m, v in results.items()})
+        for method, value in results.items():
+            totals[method] += value / len(cases)
+    for method, value in totals.items():
+        print(f"{method}: mean precision@2 = {value:.2f}")
 
 
 def main():
-    totals = {"Embeddings": 0.0, "Keywords": 0.0}
-    for job, poor, good in CASES:
-        texts = [job, *poor, *good]
-        vectors = generate_embeddings(texts)
-        words = CountVectorizer(stop_words="english").fit_transform(texts)
-        results = {
-            "Embeddings": top_two_precision(vectors[1:] @ vectors[0]),
-            "Keywords": top_two_precision(cosine_similarity(words[:1], words[1:])[0]),
-        }
-        print(job, results)
-        for method, value in results.items():
-            totals[method] += value / len(CASES)
-    for method, value in totals.items():
-        print(f"{method}: mean precision@2 = {value:.2f}")
+    evaluate("Original cases", ORIGINAL_CASES)
+    evaluate("Hard cases", HARD_CASES)
 
 
 if __name__ == "__main__":
