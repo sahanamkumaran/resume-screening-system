@@ -35,18 +35,20 @@ python -m pytest
 ```
 
 ## Evaluation
-`evaluate.py` uses 3 job descriptions with 6 made-up resumes each (2 labelled good). Precision@2 is the share of the top 2 results that are good matches.
 
-| Method | Mean precision@2 |
-|---|---|
-| Sentence embeddings | 0.83 |
-| Keyword (word count) baseline | 0.17 |
+Ranking was tested on synthetic data: 6 job descriptions, each with 6 short resumes (2 relevant). The metric is mean precision@2.
 
-This is a small sanity check, not proof of real-world accuracy. The author of the examples also wrote the labels, and the examples include deliberate keyword traps that disadvantage the baseline.
+| Method | Original (3 jobs) | Hard (3 jobs) |
+|---|---|---|
+| Embeddings | 0.83 | 0.33 |
+| TF-IDF | 0.23 | 0.00 |
+| Keywords | 0.23 | 0.00 |
+| Random (expected) | 0.33 | 0.33 |
 
-## Limitations
-- Similarity is not a probability that a candidate is qualified.
-- Skill matching ignores context ("no Python experience" still counts as Python) and misses some wording ("served it with Streamlit" is not counted as deployment).
-- Scanned, image-only PDFs are not supported.
-- Bias has not been tested. Do not use it to make hiring decisions.
-- Do not upload real personal data to the public demo.
+### Limitations
+
+- On hard cases, embeddings did no better than random. Resumes that reuse the job's words, such as a recruiter or course seller, can mislead the ranking.
+- The data is small, synthetic and not independently labelled, so these numbers do not predict real-world performance.
+- Skill coverage only matches keywords from a fixed list.
+- This tool must not be used to make hiring decisions.
+
