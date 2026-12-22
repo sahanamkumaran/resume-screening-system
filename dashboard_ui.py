@@ -33,7 +33,9 @@ def render_dashboard(cands, job_title="Ranked candidates"):
         f"conic-gradient(from 270deg,#2fbf8f {fill}deg,#2a3346 {fill}deg 180deg,"
         'transparent 180deg)"></div></div><div>'
         f'<div class="score">{top["score"]:.0f}% text similarity</div>'
-        f"<div>Top ranked: {escape(top['name'])}</div></div></div>",
+                f"<div>Top ranked: {escape(top['name'])}</div>"
+        f"<div>{len(top['matched'])} of {len(top['matched']) + len(top['missing'])}"
+        " listed skills found</div></div></div>",
         unsafe_allow_html=True,
     )
 

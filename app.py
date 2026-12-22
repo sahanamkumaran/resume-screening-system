@@ -73,7 +73,6 @@ cands = [
     }
     for _, row in table.iterrows()
 ]
-render_dashboard(cands, job_title="Ranked candidates")
 
 first, second, third = st.columns(3)
 first.metric("Resumes screened", len(names))
@@ -82,6 +81,8 @@ third.metric(
     "Average skill coverage",
     f"{table['coverage'].mean():.0f}%" if required else "n/a",
 )
+
+render_dashboard(cands, job_title="Ranked candidates")
 
 ranking, details, compare = st.tabs(["Ranking", "Candidate", "Compare"])
 
