@@ -2,9 +2,8 @@
 
 Ranks PDF resumes against a job description using semantic similarity, and shows matched and missing skills in a Streamlit dashboard.
 
-**Live demo:** YOUR_APP_URL
+**Live demo:** https://sahana-sri-resume-screener24254768768e576745.streamlit.app
 
-![Dashboard](dashboard.png)
 
 ## Features
 
