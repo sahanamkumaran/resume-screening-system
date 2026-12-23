@@ -1,88 +1,81 @@
 # Resume Screening System
 
-![tests](https://github.com/sahanamkumaran/resume-screening-system/actions/workflows/tests.yml/badge.svg)
+Ranks PDF resumes against a job description using semantic similarity, and shows matched and missing skills in a Streamlit dashboard.
 
-Ranks resumes against a job description using sentence embeddings, and shows which listed skills each resume mentions.
+**Live demo:** YOUR_APP_URL
 
-**Live demo:** https://sahana-sri-resume-screener24254768768e576745.streamlit.app
-(the app may be asleep; click the button to wake it)
-
-![Dashboard showing summary cards, similarity gauge and skill heatmap](dashboard.png)
+![Dashboard](dashboard.png)
 
 ## Features
-- Ranks multiple PDF resumes, or pasted text, by semantic similarity
-- Shows a similarity gauge for the top-ranked resume
-- Shows a heatmap of matched and missing skills
-- Compares candidates side by side
-- Exports the ranking as CSV
 
-## Architecture
+- Upload and rank multiple PDF resumes
+- Semantic matching with `all-MiniLM-L6-v2` sentence embeddings
+- Long documents split into chunks that fit the model
+- Matched and missing skills for each candidate
+- Dashboard with score gauge, heatmap and candidate comparison
 
-```mermaid
-flowchart LR
-    A[PDF resumes] --> B[Text extraction]
-    P[Pasted resume] --> C
-    J[Job description] --> C[Chunking and embeddings]
-    B --> C
-    C --> D[Cosine similarity ranking]
-    J --> E[Skill keyword matching]
-    B --> E
-    P --> E
-    D --> F[Streamlit dashboard]
-    E --> F
+## How It Works
+
+1. Text is extracted from each PDF.
+2. The job description and resumes are converted into normalized embeddings. Long texts are embedded in chunks and averaged by word count.
+3. Resumes are ranked by cosine similarity to the job description.
+4. Skills found in the job description are compared with those in each resume.
+
+## Project Structure
+
+```text
+├── app.py                  # Streamlit app
+├── dashboard_ui.py         # Dashboard components
+├── evaluate.py             # Baseline evaluation
+├── error_analysis.py       # Per-resume scores on hard cases
+├── compare_models.py       # Embedding model comparison
+├── compare_reranker.py     # Cross-encoder experiment
+├── unseen_eval.py          # Test on unseen jobs
+├── src/resume_screener/    # Parsing, embeddings, ranking, skills
+└── tests/                  # Automated tests
 ```
 
-1. Text is extracted from each PDF with `pypdf`.
-2. Long documents are split into overlapping chunks that fit the model.
-3. `all-MiniLM-L6-v2` embeds the chunks, which are combined into one vector per document.
-4. Resumes are ranked by cosine similarity to the job description.
-5. Skill coverage is calculated separately, by matching keywords from a fixed list.
+## Installation
 
-## Project structure
+Requires Python 3.12. Commands are for Windows PowerShell, run from the project folder.
 
-| Path | Purpose |
-|---|---|
-| `app.py` | Streamlit app |
-| `dashboard_ui.py` | Gauge and skill heatmap |
-| `src/resume_screener/` | Parsing, embeddings, ranking and skill matching |
-| `tests/` | Automated tests, run by GitHub Actions |
-| `evaluate.py` | Ranking evaluation against baselines |
-
-## Run locally
-Requires Python 3.12.
-
-```bash
+```powershell
 python -m venv .venv
-.venv\Scripts\activate        # Windows
-source .venv/bin/activate     # macOS/Linux (use instead of the line above)
-pip install -r requirements.txt
-streamlit run app.py
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt pytest
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Run the tests:
+## Testing
 
-```bash
-pip install pytest
-python -m pytest
+```powershell
+.\.venv\Scripts\python.exe -m pytest
 ```
+
+Tests also run on GitHub Actions.
 
 ## Evaluation
 
-Ranking was tested on synthetic data: 6 job descriptions, each with 6 short resumes (2 relevant). The metric is mean precision@2.
+Mean precision@2 on synthetic cases, with 4 poor and 2 good resumes per job. Random ranking averages 0.33.
 
-| Method | Original (3 jobs) | Hard (3 jobs) |
-|---|---|---|
-| Embeddings | 0.83 | 0.33 |
-| TF-IDF | 0.23 | 0.00 |
-| Keywords | 0.23 | 0.00 |
-| Random (expected) | 0.33 | 0.33 |
+| Method | Original (3 jobs) | Hard (3 jobs) | Unseen (6 jobs) |
+|---|---|---|---|
+| all-MiniLM-L6-v2 (used) | 0.83 | 0.33 | 0.25 |
+| all-mpnet-base-v2 | 0.83 | 0.50 | 0.33 |
+| bge-small-en-v1.5 | 0.67 | 0.50 | not tested |
+| ms-marco cross-encoder | not tested | 0.00 | not tested |
+| TF-IDF | 0.23 | 0.00 | not tested |
+| Keyword counts | 0.23 | 0.00 | not tested |
 
-The hard cases were written to mislead word matching.
+`all-mpnet-base-v2` was not adopted: its unseen-set gain was one resume, below the threshold of two set before testing.
 
 ## Limitations
 
-- On hard cases, embeddings did no better than random. Resumes that reuse the job's words, such as a recruiter or course seller, can mislead the ranking.
-- The data is small, synthetic and not independently labelled, so these numbers do not predict real-world performance.
-- Skill coverage only matches keywords from a fixed list.
-- Scanned, image-only PDFs may not yield readable text.
-- This tool must not be used to make hiring decisions.
+- The ranking rewards shared vocabulary and can place a resume that only mentions a skill above one showing hands-on work.
+- The evaluation cases are small, synthetic and AI-written, so they do not measure real hiring performance.
+- Scores should assist human review, not reject candidates.
+
+## Future Work
+
+- Show the resume sentence that supports each job requirement
+- Evaluate on a larger, human-labelled dataset
+- Export screening reports
