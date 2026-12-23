@@ -46,3 +46,8 @@ def test_score_resumes(monkeypatch):
     )
     result = screening.score_resumes("job", {"x.pdf": "x", "y.pdf": "y"})
     assert list(result["candidate"]) == ["y.pdf", "x.pdf"]
+    
+
+def test_names_are_returned_unchanged():
+    result = rank_candidates([" cv.pdf"], [0.5])
+    assert result["candidate"][0] == " cv.pdf"

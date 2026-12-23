@@ -45,7 +45,7 @@ def rank_candidates(
     ):
         raise ValueError("Every candidate must have a valid name.")
 
-    names = [name.strip() for name in candidate_names]
+    names = list(candidate_names)
     duplicates = sorted({name for name in names if names.count(name) > 1})
     if duplicates:
         raise ValueError(f"Duplicate candidate names: {duplicates}")
