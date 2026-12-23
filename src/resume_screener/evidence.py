@@ -12,6 +12,9 @@ _BREAKS = re.compile(
     r"[•▪●◦]|;|(?<=[.!?])(?<!\.[A-Za-z]\.)\s+|\n(?=\s*[A-Z*\-])"
 )
 _SKILL_LIST = re.compile(r"^(technical |key )?skills\s*[:\-–]", re.IGNORECASE)
+_LEAD_IN = re.compile(
+    r"^(we need|we are looking for|looking for)\s+", re.IGNORECASE
+)
 # A line ending in a comma or a linking word continues on the next line.
 _WRAPPED = re.compile(
     r"(,|\b(?:a|an|the|and|or|of|to|with|using|for|in|on|that))"
@@ -29,9 +32,16 @@ def split_sentences(text: str) -> list[str]:
 def split_requirements(job: str) -> list[str]:
     """Split a job description; a one-line description is split at commas."""
     parts = split_sentences(job)
-    if len(parts) == 1:
-        parts = [p.strip(" .") for p in re.split(r"[:,]", parts[0])]
-    return [part for part in parts if part]
+    if len(parts) != 1:
+        return parts
+    line = _LEAD_IN.sub("", parts[0])
+    items = [p.strip(" .") for p in re.split(r"[:,]", line)]
+    # "SQL and Docker" ends a list; longer phrases stay whole.
+    if "," in line:
+        pair = items[-1].split(" and ")
+        if len(pair) == 2 and all(1 <= len(p.split()) <= 2 for p in pair):
+            items[-1:] = pair
+    return [item for item in items if item]
 
 
 def find_evidence(job: str, resume: str) -> list[tuple[str, str, float]]:

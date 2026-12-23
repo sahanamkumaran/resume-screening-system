@@ -43,3 +43,8 @@ def test_wrapped_lines_are_joined():
     assert evidence.split_sentences(text) == [
         "Built a classifier using Python and deployed it on AWS servers."
     ]
+    
+
+def test_list_sentence_is_split_into_skills():
+    parts = evidence.split_requirements("We need Python, SQL and Docker.")
+    assert parts == ["Python", "SQL", "Docker"]
