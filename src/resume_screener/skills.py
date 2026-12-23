@@ -1,4 +1,4 @@
-"""Keyword-based skill matching against a fixed list."""
+﻿"""Keyword-based skill matching against a fixed list."""
 
 import re
 
@@ -11,12 +11,12 @@ SKILLS = {
     "CSS": ["css"],
     "React": ["react", "react.js"],
     "Node.js": ["node.js", "nodejs"],
-    "SQL": ["sql", "mysql", "postgresql"],
+    "SQL": ["sql", "mysql", "postgresql", "postgres"],
     "Git": ["git", "github"],
     "Machine Learning": ["machine learning"],
     "Deep Learning": ["deep learning"],
     "NLP": ["nlp", "natural language processing"],
-    "scikit-learn": ["scikit-learn", "sklearn"],
+    "scikit-learn": ["scikit-learn", "scikit learn", "sklearn"],
     "TensorFlow": ["tensorflow"],
     "PyTorch": ["pytorch"],
     "Pandas": ["pandas"],
@@ -26,7 +26,7 @@ SKILLS = {
     "AWS": ["aws", "amazon web services"],
     "Model Deployment": ["deploying models", "model deployment", "deployed model"],
     "Data Analysis": ["data analysis", "data analytics"],
-    "REST API": ["rest api", "rest apis"],
+    "REST API": ["rest api", "rest apis", "rest-api", "rest-apis"],
 }
 
 # A negation up to three words before a skill, on the same line.

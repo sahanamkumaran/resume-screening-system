@@ -16,3 +16,8 @@ from resume_screener.skills import find_skills
 )
 def test_negated_skills_are_skipped(text, expected):
     assert find_skills(text) == expected
+
+
+def test_alternative_spellings_are_found():
+    text = "Postgres, scikit learn and REST-APIs."
+    assert find_skills(text) == {"SQL", "scikit-learn", "REST API"}
