@@ -13,6 +13,7 @@ Ranks PDF resumes against a job description using semantic similarity, and shows
 - Long documents split into chunks that fit the model
 - Matched and missing skills for each candidate
 - Dashboard with score gauge, heatmap and candidate comparison
+- Evidence view showing the closest resume sentence for each job requirement
 
 ## How It Works
 
@@ -79,3 +80,4 @@ Mean precision@2 on synthetic cases, with 4 poor and 2 good resumes per job. Ran
 - Show the resume sentence that supports each job requirement
 - Evaluate on a larger, human-labelled dataset
 - Export screening reports
+- Validate the evidence similarity cut-off (currently 0.30) on labelled data
