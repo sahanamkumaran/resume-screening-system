@@ -12,10 +12,16 @@ _BREAKS = re.compile(
     r"[•▪●◦]|;|(?<=[.!?])(?<!\.[A-Za-z]\.)\s+|\n(?=\s*[A-Z*\-])"
 )
 _SKILL_LIST = re.compile(r"^(technical |key )?skills\s*[:\-–]", re.IGNORECASE)
+# A line ending in a comma or a linking word continues on the next line.
+_WRAPPED = re.compile(
+    r"(,|\b(?:a|an|the|and|or|of|to|with|using|for|in|on|that))"
+    r"[ \t]*\r?\n[ \t]*(?![ \t•▪●◦*\-])"
+)
 
 
 def split_sentences(text: str) -> list[str]:
     """Split text into sentences and bullet points."""
+    text = _WRAPPED.sub(r"\1 ", text)
     parts = (" ".join(part.split()).strip(" -*") for part in _BREAKS.split(text))
     return [part for part in parts if any(c.isalnum() for c in part)]
 

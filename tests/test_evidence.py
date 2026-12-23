@@ -36,3 +36,10 @@ def test_degree_abbreviation_stays_in_one_sentence():
         "B.E. in AI and Machine Learning.",
         "Built a chatbot.",
     ]
+    
+
+def test_wrapped_lines_are_joined():
+    text = "Built a classifier using\nPython and deployed it on\nAWS servers."
+    assert evidence.split_sentences(text) == [
+        "Built a classifier using Python and deployed it on AWS servers."
+    ]
