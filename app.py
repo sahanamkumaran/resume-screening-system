@@ -1,6 +1,7 @@
 """Streamlit dashboard for the resume screener."""
 
 import sys
+from html import escape
 from pathlib import Path
 
 import streamlit as st
@@ -8,6 +9,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 from resume_screener.embeddings import EmbeddingError
+from resume_screener.evidence import find_evidence
 from resume_screener.pdf_parser import extract_text_from_pdf
 from resume_screener.screening import score_resumes
 from resume_screener.skills import find_skills
@@ -28,7 +30,7 @@ with st.sidebar:
     clicked = st.button("Match Resume", type="primary")
 
 if clicked:
-    st.session_state.pop("result", None)
+    st.session_state.pop("screening", None)
     resumes = {}
     if pasted.strip():
         resumes["Pasted resume"] = pasted
@@ -56,13 +58,13 @@ if clicked:
                 round(100 * len(found[n]) / len(required)) if required else None
                 for n in table["candidate"]
             ]
-            st.session_state["result"] = (table, required, found)
+            st.session_state["screening"] = (table, required, found, job, resumes)
 
-if "result" not in st.session_state:
+if "screening" not in st.session_state:
     st.info("Add a job description and resumes in the sidebar.")
     st.stop()
 
-table, required, found = st.session_state["result"]
+table, required, found, screened_job, resumes = st.session_state["screening"]
 names = list(table["candidate"])
 cands = [
     {
@@ -84,7 +86,9 @@ third.metric(
 
 render_dashboard(cands, job_title="Ranked candidates")
 
-ranking, details, compare = st.tabs(["Ranking", "Candidate", "Compare"])
+ranking, details, evidence, compare = st.tabs(
+    ["Ranking", "Candidate", "Evidence", "Compare"]
+)
 
 with ranking:
     view = table[["rank", "candidate", "similarity_score", "coverage"]]
@@ -115,6 +119,22 @@ with details:
         st.markdown("**Missing skills:** " + badges(required - found[name], "red"))
     else:
         st.info("No listed skills were found in the job description.")
+
+with evidence:
+    person = st.selectbox("Show evidence for", names)
+    try:
+        rows = find_evidence(screened_job, resumes[person])
+    except EmbeddingError as exc:
+        st.error(str(exc))
+        rows = []
+    st.caption("The closest sentence is not proof that a requirement is met.")
+    for requirement, sentence, score in rows:
+        st.markdown(
+            f"<div><b>{escape(requirement)}</b><br>{escape(sentence)}<br>"
+            f"<small>similarity {score:.2f}</small></div>",
+            unsafe_allow_html=True,
+        )
+        st.divider()
 
 with compare:
     chosen = st.multiselect("Candidates to compare", names, default=names[:3])

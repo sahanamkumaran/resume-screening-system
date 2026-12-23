@@ -1,0 +1,38 @@
+import numpy as np
+
+from resume_screener import embeddings, evidence
+
+
+def test_one_line_job_is_split_at_commas():
+    parts = evidence.split_requirements("Developer: Python, SQL.")
+    assert parts == ["Developer", "Python", "SQL"]
+
+
+def test_closest_sentence_is_returned(monkeypatch):
+    def fake(texts):
+        return np.array([[1.0, 0.0] if "API" in t else [0.0, 1.0] for t in texts])
+
+    monkeypatch.setattr(embeddings, "generate_embeddings", fake)
+    rows = evidence.find_evidence(
+        "Know Python.\nBuild REST APIs.",
+        "Built APIs with Flask. Played chess on weekends.",
+    )
+    assert rows[1] == ("Build REST APIs.", "Built APIs with Flask.", 1.0)
+
+
+def test_skill_lists_are_not_evidence(monkeypatch):
+    monkeypatch.setattr(
+        embeddings, "generate_embeddings", lambda texts: np.ones((len(texts), 2))
+    )
+    rows = evidence.find_evidence(
+        "Know Python.", "Skills: Python, SQL, Git.\nBuilt a chatbot in Python."
+    )
+    assert rows[0][1] == "Built a chatbot in Python."
+    
+
+def test_degree_abbreviation_stays_in_one_sentence():
+    text = "B.E. in AI and Machine Learning. Built a chatbot."
+    assert evidence.split_sentences(text) == [
+        "B.E. in AI and Machine Learning.",
+        "Built a chatbot.",
+    ]

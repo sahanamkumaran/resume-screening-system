@@ -1,0 +1,48 @@
+"""Find the resume sentence closest to each job requirement."""
+
+import re
+
+from resume_screener import embeddings
+
+MIN_WORDS = 3
+MIN_SIMILARITY = 0.30  # a rough cut-off, not validated
+NO_EVIDENCE = "No clear evidence found."
+# The second lookbehind keeps "B.E." and "e.g." from ending a sentence.
+_BREAKS = re.compile(
+    r"[•▪●◦]|;|(?<=[.!?])(?<!\.[A-Za-z]\.)\s+|\n(?=\s*[A-Z*\-])"
+)
+_SKILL_LIST = re.compile(r"^(technical |key )?skills\s*[:\-–]", re.IGNORECASE)
+
+
+def split_sentences(text: str) -> list[str]:
+    """Split text into sentences and bullet points."""
+    parts = (" ".join(part.split()).strip(" -*") for part in _BREAKS.split(text))
+    return [part for part in parts if any(c.isalnum() for c in part)]
+
+
+def split_requirements(job: str) -> list[str]:
+    """Split a job description; a one-line description is split at commas."""
+    parts = split_sentences(job)
+    if len(parts) == 1:
+        parts = [p.strip(" .") for p in re.split(r"[:,]", parts[0])]
+    return [part for part in parts if part]
+
+
+def find_evidence(job: str, resume: str) -> list[tuple[str, str, float]]:
+    """Return (requirement, closest resume sentence, similarity) rows."""
+    requirements = split_requirements(job)
+    sentences = [s for s in split_sentences(resume) if not _SKILL_LIST.match(s)]
+    sentences = [s for s in sentences if len(s.split()) >= MIN_WORDS] or sentences
+    if not requirements or not sentences:
+        return []
+
+    vectors = embeddings.generate_embeddings([*requirements, *sentences])
+    scores = vectors[: len(requirements)] @ vectors[len(requirements) :].T
+    return [
+        (
+            requirement,
+            sentences[row.argmax()] if row.max() >= MIN_SIMILARITY else NO_EVIDENCE,
+            float(row.max()),
+        )
+        for requirement, row in zip(requirements, scores)
+    ]
