@@ -13,9 +13,13 @@ Ranks PDF resumes against a job description using semantic similarity, and shows
 - Matched and missing skills for each candidate
 - Dashboard with score gauge, heatmap and candidate comparison
 - Evidence view showing the closest resume sentence for each job requirement
+## Screenshots
+
+![Ranking dashboard](docs/dashboard.png)
+
+![Evidence view](docs/evidence.png)
 
 ## How It Works
-
 1. Text is extracted from each PDF.
 2. The job description and resumes are converted into normalized embeddings. Long texts are embedded in chunks and averaged by word count.
 3. Resumes are ranked by cosine similarity to the job description.
