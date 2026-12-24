@@ -74,9 +74,26 @@ Mean precision@2 on synthetic cases, with 4 poor and 2 good resumes per job. Ran
 - The evaluation cases are small, synthetic and AI-written, so they do not measure real hiring performance.
 - Scores should assist human review, not reject candidates.
 - Ranking uses whole-document embedding similarity, which does not verify that a candidate has a skill. In a small synthetic test (1 job, 10 resumes), MiniLM placed none of the 3 strong resumes in its top 3, and a resume stating it had no ML experience ranked above all of them.
+
 ## Future Work
 
-- Show the resume sentence that supports each job requirement
 - Evaluate on a larger, human-labelled dataset
-- Export screening reports
+- Handle negated statements in ranking
+- Add PDF screening reports (CSV export is already available)
 - Validate the evidence similarity cut-off (currently 0.30) on labelled data
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[PDF or pasted resume] --> B[Text extraction]
+    B --> C[Embeddings]
+    J[Job description] --> C
+    C --> D[Similarity ranking]
+    B --> E[Skill matching]
+    J --> E
+    C --> F[Evidence view]
+    D --> G[Streamlit dashboard]
+    E --> G
+    F --> G
+```
