@@ -48,3 +48,12 @@ def test_wrapped_lines_are_joined():
 def test_list_sentence_is_split_into_skills():
     parts = evidence.split_requirements("We need Python, SQL and Docker.")
     assert parts == ["Python", "SQL", "Docker"]
+
+def test_only_bullets_are_requirements():
+    job = "ML Engineer\n\nWe are hiring.\n\nRequirements:\n- Python skills\n- SQL"
+    assert evidence.split_requirements(job) == ["Python skills", "SQL"]
+
+
+def test_headings_are_skipped_without_bullets():
+    job = "Requirements:\nKnow Python.\nBuild REST APIs."
+    assert evidence.split_requirements(job) == ["Know Python.", "Build REST APIs."]

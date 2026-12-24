@@ -15,6 +15,7 @@ _SKILL_LIST = re.compile(r"^(technical |key )?skills\s*[:\-–]", re.IGNORECASE)
 _LEAD_IN = re.compile(
     r"^(we need|we are looking for|looking for)\s+", re.IGNORECASE
 )
+_BULLET = re.compile(r"^[ \t]*(?:[-*•▪●◦]|\d+[.)])[ \t]+(.+)$", re.MULTILINE)
 # A line ending in a comma or a linking word continues on the next line.
 _WRAPPED = re.compile(
     r"(,|\b(?:a|an|the|and|or|of|to|with|using|for|in|on|that))"
@@ -30,8 +31,16 @@ def split_sentences(text: str) -> list[str]:
 
 
 def split_requirements(job: str) -> list[str]:
-    """Split a job description; a one-line description is split at commas."""
-    parts = split_sentences(job)
+    """Return bullet points if there are any, otherwise the sentences.
+
+    Headings ending in a colon are skipped. A one-line description is split
+    at commas.
+    """
+    bullets = _BULLET.findall(_WRAPPED.sub(r"\1 ", job))
+    if bullets:
+        return [" ".join(bullet.split()) for bullet in bullets]
+
+    parts = [p for p in split_sentences(job) if not p.endswith(":")]
     if len(parts) != 1:
         return parts
     line = _LEAD_IN.sub("", parts[0])
