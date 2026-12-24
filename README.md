@@ -73,7 +73,7 @@ Mean precision@2 on synthetic cases, with 4 poor and 2 good resumes per job. Ran
 - The ranking rewards shared vocabulary and can place a resume that only mentions a skill above one showing hands-on work.
 - The evaluation cases are small, synthetic and AI-written, so they do not measure real hiring performance.
 - Scores should assist human review, not reject candidates.
-
+- Ranking uses whole-document embedding similarity, which does not verify that a candidate has a skill. In a small synthetic test (1 job, 10 resumes), MiniLM placed none of the 3 strong resumes in its top 3, and a resume stating it had no ML experience ranked above all of them.
 ## Future Work
 
 - Show the resume sentence that supports each job requirement
