@@ -1,4 +1,4 @@
-﻿"""Keyword-based skill matching against a fixed list."""
+"""Keyword-based skill matching against a fixed list."""
 
 import re
 
@@ -11,12 +11,12 @@ SKILLS = {
     "CSS": ["css"],
     "React": ["react", "react.js"],
     "Node.js": ["node.js", "nodejs"],
-    "SQL": ["sql", "mysql", "postgresql", "postgres"],
+    "SQL": ["sql", "mysql", "postgresql"],
     "Git": ["git", "github"],
     "Machine Learning": ["machine learning"],
     "Deep Learning": ["deep learning"],
     "NLP": ["nlp", "natural language processing"],
-    "scikit-learn": ["scikit-learn", "scikit learn", "sklearn"],
+    "scikit-learn": ["scikit-learn", "sklearn"],
     "TensorFlow": ["tensorflow"],
     "PyTorch": ["pytorch"],
     "Pandas": ["pandas"],
@@ -26,30 +26,18 @@ SKILLS = {
     "AWS": ["aws", "amazon web services"],
     "Model Deployment": ["deploying models", "model deployment", "deployed model"],
     "Data Analysis": ["data analysis", "data analytics"],
-    "REST API": ["rest api", "rest apis", "rest-api", "rest-apis"],
+    "REST API": ["rest api", "rest apis"],
 }
-
-# A negation up to three words before a skill, on the same line.
-_NEGATION = re.compile(
-    r"(?:\b(?:no|not|never|without|lack of|lacks|lacking)|n't)"
-    r"(?! only| limited)(?:[ \t]+[a-z]+){0,3}[ \t]+$"
-)
-
-
-def _is_claimed(alias: str, text: str) -> bool:
-    """Return True if the alias appears at least once without a negation."""
-    words = r"\s+".join(re.escape(word) for word in alias.split())
-    return any(
-        not _NEGATION.search(text[: match.start()])
-        for match in re.finditer(rf"(?<![\w+]){words}(?![\w+])", text)
-    )
 
 
 def find_skills(text: str) -> set[str]:
-    """Return the listed skills mentioned in the text, skipping negated ones."""
-    lowered = text.lower()
+    """Return the listed skills mentioned in the text."""
+    lowered = " ".join(text.lower().split())
     return {
         skill
         for skill, aliases in SKILLS.items()
-        if any(_is_claimed(alias, lowered) for alias in aliases)
+        if any(
+            re.search(rf"(?<![\w+]){re.escape(alias)}(?![\w+])", lowered)
+            for alias in aliases
+        )
     }
